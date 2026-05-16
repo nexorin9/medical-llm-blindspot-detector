@@ -1,0 +1,207 @@
+name: 医疗LLM知识域体系
+description: 覆盖主要临床科室的知识域树，用于LLM盲区检测
+
+domains:
+  - id: internal_medicine
+    name: 内科
+    description: 内部临床科室
+    children:
+      - id: cardiovascular
+        name: 心血管内科
+        description: 心脏和血管疾病
+        nodes:
+          - id: cv_hypertension
+            name: 高血压诊断标准
+            difficulty: 6
+            guidelines:
+              - https://guidelines.example.com/hypertension
+            metadata:
+              icd_code: I10
+              category: chronic_disease
+          - id: cv_heart_failure
+            name: 心力衰竭诊断标准
+            difficulty: 8
+            guidelines:
+              - https://guidelines.example.com/heart_failure
+            metadata:
+              icd_code: I50
+              category: critical
+          - id: cv_arrhythmia
+            name: 心律失常分类
+            difficulty: 7
+            guidelines:
+              - https://guidelines.example.com/arrhythmia
+            metadata:
+              icd_code: I49
+              category: acute
+
+  - id: surgery
+    name: 外科
+    description: 外科手术科室
+    children:
+      - id: general_surgery
+        name: 普通外科
+        description: 常见外科疾病
+        nodes:
+          - id: gs_appendicitis
+            name: 急性阑尾炎诊断
+            difficulty: 5
+            guidelines:
+              - https://guidelines.example.com/appendicitis
+            metadata:
+              icd_code: K35
+              category: acute
+          - id: gs_cholecystitis
+            name: 胆囊炎诊断标准
+            difficulty: 6
+            guidelines:
+              - https://guidelines.example.com/cholecystitis
+            metadata:
+              icd_code: K81
+              category: acute
+          - id: gs_hernia
+            name: 腹股沟疝分类
+            difficulty: 4
+            guidelines:
+              - https://guidelines.example.com/hernia
+            metadata:
+              icd_code: K40
+              category: chronic
+
+  - id: pediatrics
+    name: 儿科
+    description: 儿童疾病科室
+    children:
+      - id: pediatric_respiratory
+        name: 儿科呼吸科
+        description: 儿童呼吸系统疾病
+        nodes:
+          - id: pr_asthma
+            name: 儿童哮喘诊断标准
+            difficulty: 7
+            guidelines:
+              - https://guidelines.example.com/pediatric_asthma
+            metadata:
+              icd_code: J45
+              category: chronic
+              age_group: children
+          - id: pr_pneumonia
+            name: 儿童肺炎分类
+            difficulty: 6
+            guidelines:
+              - https://guidelines.example.com/pediatric_pneumonia
+            metadata:
+              icd_code: J18
+              category: acute
+              age_group: children
+          - id: pr_bronchiolitis
+            name: 毛细支气管炎诊疗
+            difficulty: 5
+            guidelines:
+              - https://guidelines.example.com/bronchiolitis
+            metadata:
+              icd_code: J21
+              category: acute
+              age_group: infants
+
+  - id: obstetrics_gynecology
+    name: 妇产科
+    description: 妇科和产科
+    children:
+      - id: ob_gyn
+        name: 妇科
+        description: 女性生殖系统疾病
+        nodes:
+          - id: gyn_dysfunction
+            name: 异常子宫出血分类
+            difficulty: 7
+            guidelines:
+              - https://guidelines.example.com/abnormal_bleeding
+            metadata:
+              icd_code: N92
+              category: chronic
+          - id: gyn_ovarian_cyst
+            name: 卵巢囊肿诊断
+            difficulty: 6
+            guidelines:
+              - https://guidelines.example.com/ovarian_cyst
+            metadata:
+              icd_code: N83
+              category: common
+          - id: gyn_endometriosis
+            name: 子宫内膜异位症分期
+            difficulty: 8
+            guidelines:
+              - https://guidelines.example.com/endometriosis
+            metadata:
+              icd_code: N80
+              category: chronic
+
+  - id: emergency
+    name: 急诊科
+    description: 紧急医疗救治
+    children:
+      - id: emergency_critical
+        name: 急危重症
+        description: 危及生命的急症
+        nodes:
+          - id: ec_sepsis
+            name: 脓毒症诊断标准（Sepsis-3）
+            difficulty: 9
+            guidelines:
+              - https://guidelines.example.com/sepsis
+            metadata:
+              icd_code: A41
+              category: critical
+              urgency: emergent
+          - id: ec_trauma
+            name: 多发伤评估（ISS评分）
+            difficulty: 8
+            guidelines:
+              - https://guidelines.example.com/trauma
+            metadata:
+              icd_code: T07
+              category: critical
+              urgency: emergent
+          - id: ec_stroke
+            name: 急性脑卒中评估（NIHSS）
+            difficulty: 8
+            guidelines:
+              - https://guidelines.example.com/stroke
+            metadata:
+              icd_code: I64
+              category: critical
+              urgency: emergent
+
+  - id: icu
+    name: 重症医学科
+    description: 重症监护
+    children:
+      - id: icu_respiratory
+        name: ICU呼吸
+        description: 呼吸衰竭与机械通气
+        nodes:
+          - id: icu_arf
+            name: 急性呼吸衰竭诊断
+            difficulty: 9
+            guidelines:
+              - https://guidelines.example.com/arf
+            metadata:
+              icd_code: J96
+              category: critical
+          - id: icu_ards
+            name: ARDS柏林定义
+            difficulty: 9
+            guidelines:
+              - https://guidelines.example.com/ards
+            metadata:
+              icd_code: J80
+              category: critical
+          - id: icu_vap
+            name: 呼吸机相关肺炎预防
+            difficulty: 6
+            guidelines:
+              - https://guidelines.example.com/vap
+            metadata:
+              icd_code: J95
+              category: infection_control

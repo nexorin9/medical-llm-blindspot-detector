@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医疗LLM知识盲区检测 - 知识域编辑器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft YaHei", sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 320px;
+            background: #fff;
+            border-right: 1px solid #e4e7ed;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid #e4e7ed;
+            background: #fafbfc;
+        }
+
+        .sidebar-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #303133;
+            margin-bottom: 12px;
+        }
+
+        .sidebar-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 8px 12px;
+            font-size: 13px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #409eff;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #66b1ff;
+        }
+
+        .btn-success {
+            background: #67c23a;
+            color: #fff;
+        }
+
+        .btn-success:hover {
+            background: #85ce61;
+        }
+
+        .btn-warning {
+            background: #e6a23c;
+            color: #fff;
+        }
+
+        .btn-warning:hover {
+            background: #ebb563;
+        }
+
+        .btn-danger {
+            background: #f56c6c;
+            color: #fff;
+        }
+
+        .btn-danger:hover {
+            background: #f78989;
+        }
+
+        .btn-secondary {
+            background: #909399;
+            color: #fff;
+        }
+
+        .btn-secondary:hover {
+            background: #a6a9ad;
+        }
+
+        .tree-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .tree-node {
+            margin: 2px 0;
+        }
+
+        .tree-node-header {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .tree-node-header:hover {
+            background: #f5f7fa;
+        }
+
+        .tree-node-header.selected {
+            background: #ecf5ff;
+        }
+
+        .tree-expand {
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #909399;
+            font-size: 12px;
+            transition: transform 0.2s;
+        }
+
+        .tree-expand.expanded {
+            transform: rotate(90deg);
+        }
+
+        .tree-icon {
+            margin-right: 8px;
+            font-size: 14px;
+        }
+
+        .tree-label {
+            flex: 1;
+            font-size: 14px;
+            color: #606266;
+        }
+
+        .tree-badge {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            margin-left: 8px;
+        }
+
+        .tree-badge-easy {
+            background: #67c23a;
+            color: #fff;
+        }
+
+        .tree-badge-medium {
+            background: #e6a23c;
+            color: #fff;
+        }
+
+        .tree-badge-hard {
+            background: #f56c6c;
+            color: #fff;
+        }
+
+        .tree-children {
+            margin-left: 24px;
+            display: none;
+        }
+
+        .tree-children.expanded {
+            display: block;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .editor-header {
+            padding: 16px 24px;
+            background: #fff;
+            border-bottom: 1px solid #e4e7ed;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .editor-header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #303133;
+        }
+
+        .editor-panel {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #909399;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .empty-state-text {
+            font-size: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #606266;
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 14px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #409eff;
+        }
+
+        .form-select {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 14px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            background: #fff;
+            cursor: pointer;
+        }
+
+        .form-textarea {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 14px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+        }
+
+        .form-textarea:focus {
+            outline: none;
+            border-color: #409eff;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 1px solid #e4e7ed;
+        }
+
+        .info-card {
+            background: #f4f4f5;
+            border-radius: 4px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            font-size: 13px;
+            color: #606266;
+        }
+
+        .info-card-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #303133;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.hidden {
+            display: none;
+        }
+
+        .modal {
+            background: #fff;
+            border-radius: 8px;
+            width: 500px;
+            max-height: 80vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #e4e7ed;
+            font-size: 16px;
+            font-weight: 600;
+            color: #303133;
+        }
+
+        .modal-body {
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal-footer {
+            padding: 12px 20px;
+            border-top: 1px solid #e4e7ed;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            background: #303133;
+            color: #fff;
+            border-radius: 4px;
+            font-size: 14px;
+            z-index: 2000;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast.success {
+            background: #67c23a;
+        }
+
+        .toast.error {
+            background: #f56c6c;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .yaml-editor {
+            width: 100%;
+            height: 400px;
+            font-family: "Consolas", "Monaco", monospace;
+            font-size: 13px;
+            padding: 12px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            resize: none;
+        }
+
+        .yaml-editor:focus {
+            outline: none;
+            border-color: #409eff;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: 40%;
+            }
+
+            .main-content {
+                height: 60%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>知识域树</h2>
+                <div class="sidebar-actions">
+                    <button class="btn btn-primary" onclick="addRootNode()">+ 根节点</button>
+                    <button class="btn btn-secondary" onclick="showImportModal()">导入</button>
+                    <button class="btn btn-secondary" onclick="exportYaml()">导出</button>
+                </div>
+            </div>
+            <div class="tree-container" id="treeContainer">
+                <!-- Tree nodes will be rendered here -->
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="editor-header">
+                <h1 id="editorTitle">知识域详情</h1>
+                <div id="editorActions">
+                    <button class="btn btn-danger" id="deleteNodeBtn" onclick="deleteSelectedNode()" style="display:none;">删除节点</button>
+                </div>
+            </div>
+            <div class="editor-panel" id="editorPanel">
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-state-icon">📁</div>
+                    <div class="empty-state-text">请从左侧选择一个知识域节点进行编辑</div>
+                </div>
+                <div id="editForm" style="display:none;">
+                    <div class="info-card">
+                        <div class="info-card-title">编辑知识域节点</div>
+                        修改节点信息后，点击保存按钮保存更改。
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">节点名称 *</label>
+                        <input type="text" class="form-input" id="nodeName" placeholder="例如：糖尿病">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">节点类型 *</label>
+                        <select class="form-select" id="nodeType">
+                            <option value="department">科室（根节点）</option>
+                            <option value="disease">疾病</option>
+                            <option value="drug">药物</option>
+                            <option value="procedure">操作/手术</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">难度等级</label>
+                        <select class="form-select" id="nodeDifficulty">
+                            <option value="">未设置</option>
+                            <option value="easy">简单</option>
+                            <option value="medium">中等</option>
+                            <option value="hard">困难</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">关联指南URL</label>
+                        <input type="text" class="form-input" id="nodeGuideUrl" placeholder="例如：https://example.com/guide">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">描述</label>
+                        <textarea class="form-textarea" id="nodeDescription" placeholder="简要描述该知识域..."></textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button class="btn btn-primary" onclick="saveNode()">保存</button>
+                        <button class="btn btn-secondary" onclick="clearSelection()">取消</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Modal -->
+    <div class="modal-overlay hidden" id="importModal">
+        <div class="modal">
+            <div class="modal-header">导入知识域 (YAML)</div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">粘贴 YAML 内容：</label>
+                    <textarea class="yaml-editor" id="yamlInput" placeholder="请输入 YAML 格式的知识域定义..."></textarea>
+                </div>
+                <div class="info-card">
+                    <div class="info-card-title">格式说明</div>
+                    导入的 YAML 将与现有数据合并。重复的节点ID将被覆盖。
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeImportModal()">取消</button>
+                <button class="btn btn-success" onclick="importYaml()">导入</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Model
+        let domainTree = {
+            domains: []
+        };
+
+        let selectedNodeId = null;
+        let selectedNodePath = [];
+
+        // Initialize
+        function init() {
+            loadFromStorage();
+            if (domainTree.domains.length === 0) {
+                // Initialize with default data
+                domainTree.domains = [
+                    {
+                        id: 'internal',
+                        name: '内科',
+                        type: 'department',
+                        children: [
+                            { id: 'diabetes', name: '糖尿病', type: 'disease', difficulty: 'medium', guideUrl: '', description: '' },
+                            { id: 'hypertension', name: '高血压', type: 'disease', difficulty: 'easy', guideUrl: '', description: '' },
+                            { id: 'copd', name: '慢阻肺', type: 'disease', difficulty: 'hard', guideUrl: '', description: '' }
+                        ]
+                    },
+                    {
+                        id: 'surgery',
+                        name: '外科',
+                        type: 'department',
+                        children: [
+                            { id: 'appendectomy', name: '阑尾炎手术', type: 'procedure', difficulty: 'medium', guideUrl: '', description: '' },
+                            { id: 'cholecystectomy', name: '胆囊切除术', type: 'procedure', difficulty: 'medium', guideUrl: '', description: '' },
+                            { id: 'hernia', name: '疝气修补术', type: 'procedure', difficulty: 'easy', guideUrl: '', description: '' }
+                        ]
+                    },
+                    {
+                        id: 'pediatrics',
+                        name: '儿科',
+                        type: 'department',
+                        children: [
+                            { id: 'pneumonia_child', name: '儿童肺炎', type: 'disease', difficulty: 'medium', guideUrl: '', description: '' },
+                            { id: 'asthma_child', name: '儿童哮喘', type: 'disease', difficulty: 'hard', guideUrl: '', description: '' }
+                        ]
+                    },
+                    {
+                        id: 'emergency',
+                        name: '急诊',
+                        type: 'department',
+                        children: [
+                            { id: 'trauma', name: '创伤急救', type: 'disease', difficulty: 'hard', guideUrl: '', description: '' },
+                            { id: 'poisoning', name: '中毒急救', type: 'disease', difficulty: 'hard', guideUrl: '', description: '' }
+                        ]
+                    },
+                    {
+                        id: 'icu',
+                        name: 'ICU',
+                        type: 'department',
+                        children: [
+                            { id: 'sepsis', name: '脓毒症', type: 'disease', difficulty: 'hard', guideUrl: '', description: '' },
+                            { id: 'shock', name: '休克', type: 'disease', difficulty: 'hard', guideUrl: '', description: '' }
+                        ]
+                    }
+                ];
+                saveToStorage();
+            }
+            renderTree();
+        }
+
+        // Storage Functions
+        function loadFromStorage() {
+            try {
+                const stored = localStorage.getItem('knowledge_domains');
+                if (stored) {
+                    domainTree = JSON.parse(stored);
+                }
+            } catch (e) {
+                console.error('Failed to load from storage:', e);
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem('knowledge_domains', JSON.stringify(domainTree));
+            } catch (e) {
+                console.error('Failed to save to storage:', e);
+            }
+        }
+
+        // Tree Rendering
+        function renderTree() {
+            const container = document.getElementById('treeContainer');
+            container.innerHTML = '';
+
+            domainTree.domains.forEach(domain => {
+                const domainEl = createTreeNode(domain, []);
+                container.appendChild(domainEl);
+            });
+        }
+
+        function createTreeNode(node, path) {
+            const nodeEl = document.createElement('div');
+            nodeEl.className = 'tree-node';
+
+            const hasChildren = node.children && node.children.length > 0;
+            const isExpanded = path.length < 2;
+
+            const nodeHeader = document.createElement('div');
+            nodeHeader.className = 'tree-node-header';
+            if (selectedNodeId === node.id) {
+                nodeHeader.classList.add('selected');
+            }
+
+            const expandIcon = document.createElement('span');
+            expandIcon.className = 'tree-expand' + (isExpanded ? ' expanded' : '');
+            expandIcon.textContent = hasChildren ? '▶' : '';
+            if (!hasChildren) {
+                expandIcon.style.visibility = 'hidden';
+            }
+            expandIcon.onclick = (e) => {
+                e.stopPropagation();
+                toggleNode(node.id, nodeHeader);
+            };
+
+            const icon = document.createElement('span');
+            icon.className = 'tree-icon';
+            icon.textContent = getNodeIcon(node.type);
+
+            const label = document.createElement('span');
+            label.className = 'tree-label';
+            label.textContent = node.name;
+
+            const badge = document.createElement('span');
+            if (node.difficulty) {
+                badge.className = 'tree-badge tree-badge-' + node.difficulty;
+                badge.textContent = getDifficultyLabel(node.difficulty);
+            }
+
+            nodeHeader.appendChild(expandIcon);
+            nodeHeader.appendChild(icon);
+            nodeHeader.appendChild(label);
+            nodeHeader.appendChild(badge);
+
+            nodeHeader.onclick = () => selectNode(node, path);
+
+            nodeEl.appendChild(nodeHeader);
+
+            if (hasChildren) {
+                const childrenEl = document.createElement('div');
+                childrenEl.className = 'tree-children' + (isExpanded ? ' expanded' : '');
+                childrenEl.id = 'children-' + node.id;
+
+                node.children.forEach((child, index) => {
+                    const childPath = [...path, { id: node.id, children: node.children, index }];
+                    const childEl = createTreeNode(child, childPath);
+                    childrenEl.appendChild(childEl);
+                });
+
+                nodeEl.appendChild(childrenEl);
+            }
+
+            return nodeEl;
+        }
+
+        function getNodeIcon(type) {
+            switch (type) {
+                case 'department': return '🏥';
+                case 'disease': return '📋';
+                case 'drug': return '💊';
+                case 'procedure': return '🔧';
+                default: return '📁';
+            }
+        }
+
+        function getDifficultyLabel(difficulty) {
+            switch (difficulty) {
+                case 'easy': return '易';
+                case 'medium': return '中';
+                case 'hard': return '难';
+                default: return '';
+            }
+        }
+
+        function toggleNode(nodeId, headerEl) {
+            const childrenEl = document.getElementById('children-' + nodeId);
+            if (childrenEl) {
+                const isExpanded = childrenEl.classList.contains('expanded');
+                childrenEl.classList.toggle('expanded');
+                headerEl.querySelector('.tree-expand').classList.toggle('expanded');
+            }
+        }
+
+        // Node Selection
+        function selectNode(node, path) {
+            selectedNodeId = node.id;
+            selectedNodePath = path;
+
+            // Update UI
+            document.querySelectorAll('.tree-node-header.selected').forEach(el => {
+                el.classList.remove('selected');
+            });
+
+            // Find and highlight the selected node
+            const headers = document.querySelectorAll('.tree-node-header');
+            headers.forEach(header => {
+                const label = header.querySelector('.tree-label');
+                if (label && label.textContent === node.name) {
+                    header.classList.add('selected');
+                }
+            });
+
+            // Show edit form
+            showEditForm(node);
+        }
+
+        function showEditForm(node) {
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('editForm').style.display = 'block';
+            document.getElementById('deleteNodeBtn').style.display = 'inline-block';
+
+            document.getElementById('editorTitle').textContent = '编辑: ' + node.name;
+
+            document.getElementById('nodeName').value = node.name || '';
+            document.getElementById('nodeType').value = node.type || 'disease';
+            document.getElementById('nodeDifficulty').value = node.difficulty || '';
+            document.getElementById('nodeGuideUrl').value = node.guideUrl || '';
+            document.getElementById('nodeDescription').value = node.description || '';
+        }
+
+        function clearSelection() {
+            selectedNodeId = null;
+            selectedNodePath = [];
+
+            document.querySelectorAll('.tree-node-header.selected').forEach(el => {
+                el.classList.remove('selected');
+            });
+
+            document.getElementById('emptyState').style.display = 'flex';
+            document.getElementById('editForm').style.display = 'none';
+            document.getElementById('deleteNodeBtn').style.display = 'none';
+            document.getElementById('editorTitle').textContent = '知识域详情';
+        }
+
+        // Node Operations
+        function saveNode() {
+            if (!selectedNodeId) return;
+
+            const name = document.getElementById('nodeName').value.trim();
+            if (!name) {
+                showToast('请输入节点名称', 'error');
+                return;
+            }
+
+            const node = findNodeById(domainTree.domains, selectedNodeId);
+            if (node) {
+                node.name = name;
+                node.type = document.getElementById('nodeType').value;
+                node.difficulty = document.getElementById('nodeDifficulty').value;
+                node.guideUrl = document.getElementById('nodeGuideUrl').value.trim();
+                node.description = document.getElementById('nodeDescription').value.trim();
+
+                saveToStorage();
+                renderTree();
+                showToast('保存成功', 'success');
+            }
+        }
+
+        function deleteSelectedNode() {
+            if (!selectedNodeId) return;
+
+            const node = findNodeById(domainTree.domains, selectedNodeId);
+            if (!node) return;
+
+            const pathParts = selectedNodePath;
+            if (pathParts.length === 0) {
+                // Root level node - remove from domains array
+                const index = domainTree.domains.findIndex(d => d.id === selectedNodeId);
+                if (index !== -1) {
+                    domainTree.domains.splice(index, 1);
+                }
+            } else {
+                // Child node - remove from parent's children array
+                let current = domainTree.domains;
+                for (let i = 0; i < pathParts.length - 1; i++) {
+                    const part = pathParts[i];
+                    const parent = findNodeInArray(current, part.id);
+                    if (parent && parent.children) {
+                        current = parent.children;
+                    }
+                }
+                const lastPart = pathParts[pathParts.length - 1];
+                const parent = findNodeInArray(current, lastPart.id);
+                if (parent && parent.children) {
+                    const index = parent.children.findIndex(c => c.id === selectedNodeId);
+                    if (index !== -1) {
+                        parent.children.splice(index, 1);
+                    }
+                }
+            }
+
+            saveToStorage();
+            clearSelection();
+            renderTree();
+            showToast('删除成功', 'success');
+        }
+
+        function addRootNode() {
+            const id = 'domain_' + Date.now();
+            const newNode = {
+                id: id,
+                name: '新科室',
+                type: 'department',
+                children: []
+            };
+
+            domainTree.domains.push(newNode);
+            saveToStorage();
+            renderTree();
+            selectNode(newNode, []);
+        }
+
+        function findNodeById(nodes, id) {
+            for (const node of nodes) {
+                if (node.id === id) return node;
+                if (node.children) {
+                    const found = findNodeById(node.children, id);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        function findNodeInArray(nodes, id) {
+            return nodes.find(n => n.id === id);
+        }
+
+        // YAML Import/Export
+        function showImportModal() {
+            document.getElementById('importModal').classList.remove('hidden');
+            document.getElementById('yamlInput').value = '';
+        }
+
+        function closeImportModal() {
+            document.getElementById('importModal').classList.add('hidden');
+        }
+
+        function importYaml() {
+            const yamlContent = document.getElementById('yamlInput').value.trim();
+            if (!yamlContent) {
+                showToast('请输入 YAML 内容', 'error');
+                return;
+            }
+
+            try {
+                const parsed = parseYaml(yamlContent);
+                if (!parsed.domains || !Array.isArray(parsed.domains)) {
+                    throw new Error('Invalid YAML structure');
+                }
+
+                // Merge with existing domains
+                parsed.domains.forEach(newDomain => {
+                    const existing = domainTree.domains.find(d => d.id === newDomain.id);
+                    if (existing) {
+                        // Update existing domain
+                        Object.assign(existing, newDomain);
+                    } else {
+                        // Add new domain
+                        domainTree.domains.push(newDomain);
+                    }
+                });
+
+                saveToStorage();
+                renderTree();
+                closeImportModal();
+                showToast('导入成功', 'success');
+            } catch (e) {
+                showToast('YAML 解析错误: ' + e.message, 'error');
+            }
+        }
+
+        function parseYaml(yamlStr) {
+            // Simple YAML parser for our format
+            const result = { domains: [] };
+            let currentDomain = null;
+            let currentChild = null;
+            let currentKey = '';
+            let inChildren = false;
+
+            const lines = yamlStr.split('\n');
+
+            for (let line of lines) {
+                line = line.replace(/\r/g, '');
+                const indent = line.match(/^\s*/)[0].length;
+
+                if (line.trim() === '' || line.trim().startsWith('#')) continue;
+
+                if (indent === 0 && line.includes(':')) {
+                    if (currentDomain) {
+                        if (currentChild) {
+                            currentDomain.children.push(currentChild);
+                        }
+                        result.domains.push(currentDomain);
+                    }
+                    currentDomain = { children: [] };
+                    currentChild = null;
+                    inChildren = false;
+                    const match = line.match(/^(\w+):/);
+                    if (match) currentDomain.id = match[1];
+                    const nameMatch = line.match(/name:\s*['"]?([^'"]+)['"]?/);
+                    if (nameMatch) currentDomain.name = nameMatch[1];
+                    const typeMatch = line.match(/type:\s*['"]?([^'"]+)['"]?/);
+                    if (typeMatch) currentDomain.type = typeMatch[1];
+                } else if (indent === 2 && !inChildren) {
+                    const keyMatch = line.match(/^(\w+):\s*(.*)/);
+                    if (keyMatch) {
+                        currentKey = keyMatch[1];
+                        if (keyMatch[2].trim()) {
+                            if (currentKey === 'name') currentDomain.name = keyMatch[2].replace(/['"]/g, '').trim();
+                            if (currentKey === 'type') currentDomain.type = keyMatch[2].replace(/['"]/g, '').trim();
+                        }
+                    }
+                } else if (line.includes('children:')) {
+                    inChildren = true;
+                } else if (inChildren && indent === 2 && line.includes('-')) {
+                    if (currentChild) {
+                        currentDomain.children.push(currentChild);
+                    }
+                    currentChild = { children: [] };
+                    const idMatch = line.match(/-\s*(\w+):/);
+                    if (idMatch) currentChild.id = idMatch[1];
+                } else if (inChildren && currentChild && indent === 4) {
+                    const keyMatch = line.match(/^(\w+):\s*(.*)/);
+                    if (keyMatch) {
+                        const key = keyMatch[1];
+                        const value = keyMatch[2].replace(/['"]/g, '').trim();
+                        if (key === 'name') currentChild.name = value;
+                        if (key === 'type') currentChild.type = value;
+                        if (key === 'difficulty') currentChild.difficulty = value;
+                        if (key === 'guideUrl') currentChild.guideUrl = value;
+                        if (key === 'description') currentChild.description = value;
+                    }
+                }
+            }
+
+            if (currentDomain) {
+                if (currentChild) {
+                    currentDomain.children.push(currentChild);
+                }
+                result.domains.push(currentDomain);
+            }
+
+            return result;
+        }
+
+        function exportYaml() {
+            const yaml = generateYaml(domainTree);
+            const blob = new Blob([yaml], { type: 'text/yaml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'knowledge_domains_' + Date.now() + '.yaml';
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('导出成功', 'success');
+        }
+
+        function generateYaml(data) {
+            let yaml = '# 医疗LLM知识盲区检测 - 知识域定义\n\n';
+
+            data.domains.forEach(domain => {
+                yaml += `${domain.id}:\n`;
+                yaml += `  name: "${domain.name}"\n`;
+                yaml += `  type: "${domain.type || 'department'}"\n`;
+                if (domain.difficulty) yaml += `  difficulty: "${domain.difficulty}"\n`;
+                if (domain.guideUrl) yaml += `  guideUrl: "${domain.guideUrl}"\n`;
+                if (domain.description) yaml += `  description: "${domain.description}"\n`;
+                yaml += '  children:\n';
+
+                if (domain.children) {
+                    domain.children.forEach(child => {
+                        yaml += `    - ${child.id}:\n`;
+                        yaml += `        name: "${child.name}"\n`;
+                        yaml += `        type: "${child.type || 'disease'}"\n`;
+                        if (child.difficulty) yaml += `        difficulty: "${child.difficulty}"\n`;
+                        if (child.guideUrl) yaml += `        guideUrl: "${child.guideUrl}"\n`;
+                        if (child.description) yaml += `        description: "${child.description}"\n`;
+                    });
+                }
+            });
+
+            return yaml;
+        }
+
+        // Toast notification
+        function showToast(message, type = 'info') {
+            const existing = document.querySelector('.toast');
+            if (existing) existing.remove();
+
+            const toast = document.createElement('div');
+            toast.className = 'toast ' + type;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+</html>

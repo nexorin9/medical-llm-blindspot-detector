@@ -1,0 +1,54 @@
+# Environment
+.env
+venv/
+.venv/
+env/
+
+# Build outputs
+dist/
+build/
+coverage/
+*.egg-info/
+*.whl
+
+# Node.js
+node_modules/
+package-lock.json
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+
+# Logs
+logs/
+*.log
+
+# Data (keep template files, remove runtime data)
+data/probes/*.json
+data/logs/*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Project specific
+score.json
+*.pid
+data/webserver.pid
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
